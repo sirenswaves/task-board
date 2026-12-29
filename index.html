@@ -17,6 +17,9 @@ nav{margin-top:20px}footer{margin-top:18px}
 select,article select{-webkit-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5' fill='none' stroke='%23202120' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-position:right 12px center;background-size:11px 8px;background-repeat:no-repeat}
 #list{margin-top:16px}
 dialog{width:min(720px,94vw);max-height:90dvh;border:0;border-radius:20px;padding:0 24px 24px;background:#f7f5ee;color:inherit;overflow-wrap:anywhere}dialog::backdrop{background:#15182085}dialog header{position:sticky;top:0;background:#f7f5ee;padding:14px 0;z-index:1}dialog h2{margin:4px 0 16px;line-height:1.15}dialog section{margin:12px 0;justify-content:space-between}dialog h3{margin:8px 0;font-size:17px}#brief,#history div{background:white;border-radius:12px;padding:16px;line-height:1.55}#brief,#history p{white-space:pre-wrap;user-select:text}#brief a{padding:0;border:0;color:#2148b3}#history div{margin-bottom:10px}#history p{margin:4px 0;color:#222}#message{height:88px}#send,#copy{background:#244fba;color:white}#attachments button{overflow-wrap:anywhere}article .openTask{border:0;padding:0;text-align:left;font-size:14px;font-weight:700;line-height:1.35;margin:8px 0;display:block;width:100%}article .openTask:hover{color:#244fba}article{cursor:pointer}
+article.urgent{background:#fff1ec;box-shadow:inset 4px 0 #ff5431,0 2px 4px #2221}
+article.overdue{background:#ffdfd5;box-shadow:inset 0 0 0 2px #ff5431,0 2px 4px #2221}
+article.urgent .late,#info.late{color:#a52a11;font-weight:700}
 </style>
 <main><header><small id="date"></small><i></i></header><h1>Мои дела</h1>
 <form id="entry"><input id="title" placeholder="Что нужно сделать?" aria-label="Задача" required pattern=".*\S.*">
@@ -99,6 +102,10 @@ function change(id,patch){
  }
  commit(tasks.map(x=>x===t?updated:x))
 }
+function deadlineStatus(t){
+ if(t.done||!t.due||t.due>day)return ''
+ return t.due===day?'Срок сегодня':'Просрочено'
+}
 function card(col,t){
  const row=add(col,'article','')
  row.dataset.id=t.id;row.draggable=true
@@ -107,9 +114,10 @@ function card(col,t){
  add(row,'button',t.title,()=>openDetail(t.id)).className='openTask'
  row.onclick=e=>{if(!e.target.closest('button,select,a,details'))openDetail(t.id)}
  if(t.files?.length||t.comments?.length)add(row,'small','Файлы · '+(t.files?.length||0)+'   Комментарии · '+(t.comments?.length||0))
- const late=!t.done&&t.due&&t.due<day
- const meta=add(row,'small',[late?'Просрочено':'',t.due&&labelDate(t.due),!t.done&&t.plan===day?'На сегодня':''].filter(Boolean).join(' · '))
- if(late)meta.className='late'
+ const urgency=deadlineStatus(t)
+ if(urgency)row.className=urgency==='Просрочено'?'urgent overdue':'urgent'
+ const meta=add(row,'small',[urgency,t.due&&labelDate(t.due),!t.done&&t.plan===day&&!urgency?'На сегодня':''].filter(Boolean).join(' · '))
+ if(urgency)meta.className='late'
  if(t.notes){
  const details=add(row,'details','')
  add(details,'summary','ТЗ и ссылки')
@@ -189,7 +197,8 @@ function fillPanel(){
  const t=current()
  el('heading').textContent=t.title
  el('deadline').value=t.due;el('clearDue').disabled=!t.due
- el('info').textContent=[t.project,stages[t.stage],t.due&&labelDate(t.due)].filter(Boolean).join(' · ')
+ el('info').classList.toggle('late',!!deadlineStatus(t))
+ el('info').textContent=[t.project,stages[t.stage],deadlineStatus(t),t.due&&labelDate(t.due)].filter(Boolean).join(' · ')
  el('copy').disabled=!t.notes;el('copy').textContent='Копировать ТЗ'
  const brief=el('brief');brief.replaceChildren()
  for(const s of (t.notes||'ТЗ пока нет').split(/(https?:\/\/[^\s]+)/g)){
@@ -291,5 +300,6 @@ el('file').onchange=async e=>{
  catch{alert('Не удалось прочитать копию или сохранить вложения.')}e.target.value=''
 }
 render();window.onfocus=render
+setInterval(()=>{if(localDate(new Date())!==day){render();if(panel.open)fillPanel()}},60000)
 if(location.protocol==='https:'&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js')
 </script></html>
