@@ -103,7 +103,7 @@ function change(id,patch){
  commit(tasks.map(x=>x===t?updated:x))
 }
 function deadlineStatus(t){
- if(t.done||!t.due||t.due>day)return ''
+ if(t.done||t.stage===5||!t.due||t.due>day)return ''
  return t.due===day?'Срок сегодня':'Просрочено'
 }
 function card(col,t){
