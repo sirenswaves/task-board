@@ -21,7 +21,7 @@ dialog{width:min(720px,94vw);max-height:90dvh;border:0;border-radius:20px;paddin
 <main><header><small id="date"></small><i></i></header><h1>Мои дела</h1>
 <form id="entry"><input id="title" placeholder="Что нужно сделать?" aria-label="Задача" required pattern=".*\S.*">
 <select id="project" aria-label="Проект"><option>Работа</option><option>Личное</option></select>
-<label>Срок <input type="date" id="due"></label><label><input id="today" type="checkbox"> На сегодня</label>
+<label>Дедлайн <input type="date" id="due"></label><label><input id="today" type="checkbox"> На сегодня</label>
 <select id="stage" aria-label="Этап"></select><textarea id="notes" placeholder="ТЗ, ссылки, что уточнить…" aria-label="Заметки"></textarea>
 <button type="button" id="cancel" hidden>Отмена</button><button id="submit">+ Добавить</button></form>
 <p id="error" role="alert"></p><nav></nav><section><select id="filter" aria-label="Фильтр по проекту"><option value="">Все проекты</option></select><small id="count"></small></section>
@@ -30,6 +30,7 @@ dialog{width:min(720px,94vw);max-height:90dvh;border:0;border-radius:20px;paddin
 <dialog id="panel" aria-labelledby="heading">
 <header><small id="info"></small><button id="closePanel" aria-label="Закрыть">✕</button></header>
 <h2 id="heading"></h2>
+<section><label for="deadline"><b>Дедлайн</b></label><input id="deadline" type="date" style="flex:1;min-width:145px"><button id="clearDue">Снять срок</button></section>
 <section><h3>ТЗ и ссылки</h3><button id="copy">Копировать ТЗ</button></section>
 <div id="brief"></div>
 <section><h3>Файлы</h3><button id="attach">＋ Прикрепить файл</button><input id="upload" type="file" multiple hidden></section>
@@ -187,6 +188,7 @@ function openDetail(id){
 function fillPanel(){
  const t=current()
  el('heading').textContent=t.title
+ el('deadline').value=t.due;el('clearDue').disabled=!t.due
  el('info').textContent=[t.project,stages[t.stage],t.due&&labelDate(t.due)].filter(Boolean).join(' · ')
  el('copy').disabled=!t.notes;el('copy').textContent='Копировать ТЗ'
  const brief=el('brief');brief.replaceChildren()
@@ -209,6 +211,12 @@ function fillPanel(){
  add(item,'p',c.text)
  }
 }
+function setDeadline(due){
+ if(!updateDetail(activeId,{due})){fillPanel();return}
+ if(editing===activeId)el('due').value=due
+}
+el('deadline').onchange=e=>{if(e.target.validity.valid)setDeadline(e.target.value)}
+el('clearDue').onclick=()=>setDeadline('')
 el('closePanel').onclick=()=>panel.close()
 el('copy').onclick=async()=>{
  try{await navigator.clipboard.writeText(current().notes);el('copy').textContent='Скопировано ✓'}
