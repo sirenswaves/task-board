@@ -23,7 +23,7 @@ article.urgent .late,#info.late{color:#a52a11;font-weight:700}
 </style>
 <main><header><small id="date"></small><i></i></header><h1>Мои дела</h1>
 <form id="entry"><input id="title" placeholder="Что нужно сделать?" aria-label="Задача" required pattern=".*\S.*">
-<select id="project" aria-label="Проект"><option>Работа</option><option>Личное</option></select>
+<input id="project" list="projects" aria-label="Проект" placeholder="Введи или выбери проект" autocomplete="off"><datalist id="projects"></datalist>
 <label>Дедлайн <input type="date" id="due"></label><label><input id="today" type="checkbox"> На сегодня</label>
 <select id="stage" aria-label="Этап"></select><textarea id="notes" placeholder="ТЗ, ссылки, что уточнить…" aria-label="Заметки"></textarea>
 <button type="button" id="cancel" hidden>Отмена</button><button id="submit">+ Добавить</button></form>
@@ -54,14 +54,12 @@ let lastRaw,blocked=false
 try{lastRaw=localStorage.getItem(key);tasks=read(lastRaw||'[]')}
 catch{blocked=true;el('error').textContent='Ошибка чтения данных. Сохранение отключено.'}
 function syncProjects(){
- for(const t of tasks){
- if(!Array.from(el('project').options).some(o=>o.value===t.project)){
- el('project').add(new Option(t.project,t.project))
- el('filter').add(new Option(t.project,t.project))
- }
- }
+ const filter=el('filter'),previous=filter.value
+ const names=[...new Set(tasks.map(t=>t.project).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'))
+ el('projects').replaceChildren(...names.map(name=>new Option(name,name)))
+ filter.replaceChildren(new Option('Все проекты',''),...names.map(name=>new Option(name,name)))
+ if(names.includes(previous))filter.value=previous
 }
-el('filter').append(...Array.from(el('project').options,o=>o.cloneNode(true)))
 function add(parent,tag,label,click){
  const node=document.createElement(tag);node.textContent=label;if(click)node.onclick=click;parent.append(node);return node
 }
@@ -80,6 +78,7 @@ el('entry').onsubmit=e=>{
  e.preventDefault()
  const t={...tasks.find(x=>x.id===editing),id:editing||crypto.randomUUID(),done:false,plan:el('today').checked?day:''}
  for(const f of fields)t[f]=el(f).value.trim()
+ t.project=t.project||"Без проекта"
  t.stage=+el('stage').value;t.done=t.stage>=6
  if(t.done&&!tasks.find(x=>x.id===editing)?.done&&!confirm('Завершить задачу?'))return
  if(tab===2&&(t.done||!t.plan&&(!t.due||t.due>day)))tab=0
